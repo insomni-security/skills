@@ -1,47 +1,91 @@
-# Threat model for [service or application]
+---
+schema_version: 1
+system: [name of the system]
+scope: [components, repositories and environments covered]
+owners: [team or people who approve decisions in this file]
+status: draft
+analyzed_revision: [commit the content reflects]
+last_human_review: none
+reviewed_by: none
+---
 
-Owner: [team or person who approves changes] · Last reviewed: [date, commit and reviewer, or "unreviewed"]
-Scope: [components and environments covered]
-Related systems: [dependencies, their owners and links to their models]
-Not yet modeled: [workflows in scope that have no section yet]
+# Threat model for [system]
 
-## [Workflow name]
+## System overview
 
-### What are we protecting?
+- Purpose: [what the system does and for whom]
+- Deployment: [where and how it runs, and how it's exposed]
+- Dependencies: [external systems and services it relies on]
+- Out of scope: [what this model excludes, and why]
 
-- Asset: [data or capability, and who owns it]
-- Actors: [who can do what, including former, limited and unauthenticated users]
-- Harm: [who could be affected and how]
+## Security objectives
 
-### Where does trust change?
+- OBJ-1 [Business guarantee to preserve, such as "Only members can read a workspace's data"]
 
-[Actor] → [entry point](path/to/file) → [service or function](path/to/file) → [data store]
-- Untrusted input: [what the caller controls]
-- Decision point: [where identity, permission or ownership is checked](path/to/file)
-- Assumption: [what another system must guarantee] Status: [Proposed | Approved by name, date]
+## Actors and identities
 
-### What could go wrong?
+- ACT-1 [Human or service identity]. Can: [capabilities]. Trusted for: [what we rely on them for, or "nothing"]. Evidence: [EV-n].
 
-- [Actor] could [action] when [condition], resulting in [impact].
+## Assets and data
 
-### What must stay true?
+- AST-1 [Asset]. Classification: [public, internal, confidential, restricted]. Protection needs: [confidentiality, integrity, availability concerns]. Evidence: [EV-n].
 
-[ID-01] When [event occurs], [required behavior] must hold even if [edge case].
-- Why: [reason, or a link to the decision]
-- Status: [Proposed | Approved by name, date]
+## Architecture
 
-### What does the code do today?
+| ID | Component | Responsibility | Source |
+|---|---|---|---|
+| CMP-1 | [name] | [what it does] | [path/or/external dependency] |
 
-- [ID-01] Enforcement: [what enforces it](path/to/file)
-- [ID-01] Evidence: [test or other verification](path/to/test), or "none found"
-- Gap: [where the code differs from a requirement, or what remains unverified]
+```mermaid
+flowchart LR
+    ACT1[Actor] --> CMP1[Component]
+```
 
-### How would we catch a regression?
+## Trust boundaries
 
-Given [initial state], when [sequence of events], then [observable result].
-Also check that [a legitimate operation] still succeeds.
+- TB-1 [Boundary] between [CMP-n or ACT-n] and [CMP-n]. Crossing it: [what moves across]. Expected controls: [authentication, authorization, validation]. Evidence: [EV-n].
 
-### What needs a decision?
+## Data flows
 
-- [Question about intended behavior] Today: [observed behavior](path/to/file). Owner: [who decides].
-- Revisit when [a specific entry point, dependency or permission changes].
+| ID | Source | Destination | Data | Boundary | Expected controls | Evidence |
+|---|---|---|---|---|---|---|
+| DF-1 | [ACT-n or CMP-n] | [CMP-n] | [AST-n and what it carries] | [TB-n or none] | [controls] | [EV-n] |
+
+## Threat scenarios
+
+### TH-1 [Short title]
+
+- Scenario: [Actor] could [action] when [circumstances], resulting in [undesirable outcome].
+- Impact: [business impact]
+- Links: [ACT-n], [AST-n], [OBJ-n], [DF-n] · STRIDE: [category]
+- Requirements: [REQ-n, or "none yet"]
+
+## Security requirements
+
+### REQ-1 [Short title]
+
+- Guarantee: When [event], [testable required behavior] must hold, even if [edge case].
+- Rationale: [why the team wants this]
+- Components: [CMP-n] · Threats: [TH-n] · Objectives: [OBJ-n]
+- Decision: proposed · Source: [who or what the requirement came from]
+- Implementation: unverified · Evidence: [EV-n, or none]
+- Verification: unverified · Evidence: [EV-n, or none]
+- Verification criteria: Given [state], when [events], then [observable result].
+
+## Assumptions
+
+- ASM-1 [What must be true]. Source: [EV-n or person]. Confidence: [high, medium, low]. Requirements that depend on it: [REQ-n]. If wrong: [consequence]. Decision: proposed
+
+## Open questions
+
+- Q-1 [Question about a decision the repository can't answer]. Related: [REQ-n, TH-n]. Owner: [person or unknown]. Status: open
+
+## Accepted risks
+
+None.
+
+## References and provenance
+
+| ID | Claim | Source | Label | Revision |
+|---|---|---|---|---|
+| EV-1 | [what this evidence shows] | [path, symbol, document or person] | [observed, documented, confirmed, inferred, assumed] | [commit or date] |

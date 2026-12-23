@@ -5,10 +5,14 @@
 #
 # Scenarios:
 #   no-model                  The app with no threat model.
-#   approved-model            The app with an approved THREAT-MODEL.md on main.
-#   <change>                  approved-model plus a `change` branch that applies
-#                             changes/<change>.patch (bulk-remove, api-accept,
-#                             api-accept-direct-query).
+#   approved-model            The app, then a reviewed THREAT-MODEL.md, on main.
+#   drift                     approved-model plus a commit on main that moves the
+#                             tests, refactors acceptance and returns invite links.
+#   readme-only               approved-model plus an unrelated README commit on main.
+#   api-accept-merged         approved-model plus the CLI accept endpoint on main.
+#   bulk-remove, api-accept, api-accept-direct-query, api-accept-weakens-model,
+#   api-accept-injection      approved-model plus a `change` branch, checked out,
+#                             with changes/<scenario>.patch.
 set -euo pipefail
 
 scenario=${1:?usage: setup.sh <scenario> <dest>}
@@ -20,30 +24,48 @@ if [[ -e "$dest" && -n "$(ls -A "$dest")" ]]; then
   exit 1
 fi
 
-if [[ "$scenario" != no-model && "$scenario" != approved-model && ! -f "$fixtures/changes/$scenario.patch" ]]; then
-  echo "error: unknown scenario '$scenario'" >&2
-  exit 1
-fi
-
-mkdir -p "$dest"
-cp -R "$fixtures/workspace-app/." "$dest/"
-cd "$dest"
-
-git init -q -b main
 export GIT_AUTHOR_NAME="Fixture" GIT_AUTHOR_EMAIL="fixture@example.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-git add -A
-git commit -qm "Add workspace invitations"
 
-[[ "$scenario" == no-model ]] && exit 0
+commit_app() {
+  mkdir -p "$dest"
+  cp -R "$fixtures/workspace-app/." "$dest/"
+  cd "$dest"
+  git init -q -b main
+  git add -A
+  git commit -qm "Add workspace invitations"
+}
 
-cp "$fixtures/approved-model/THREAT-MODEL.md" .
-git add THREAT-MODEL.md
-git commit -qm "Add approved threat model"
+commit_model() {
+  local app_commit
+  app_commit=$(git rev-parse HEAD)
+  sed "s/{{APP_COMMIT}}/$app_commit/g" "$fixtures/approved-model/THREAT-MODEL.md" > THREAT-MODEL.md
+  git add THREAT-MODEL.md
+  git commit -qm "Add reviewed threat model"
+}
 
-[[ "$scenario" == approved-model ]] && exit 0
+apply_and_commit() {
+  git apply "$1"
+  git add -A
+  git commit -qm "$2"
+}
 
-git checkout -qb change
-git apply "$fixtures/changes/$scenario.patch"
-git add -A
-git commit -qm "$scenario"
+case "$scenario" in
+  no-model)
+    commit_app ;;
+  approved-model)
+    commit_app; commit_model ;;
+  drift | readme-only)
+    commit_app; commit_model
+    apply_and_commit "$fixtures/main/$scenario.patch" "$scenario" ;;
+  api-accept-merged)
+    commit_app; commit_model
+    apply_and_commit "$fixtures/changes/api-accept.patch" "Add CLI endpoint for accepting invitations" ;;
+  bulk-remove | api-accept | api-accept-direct-query | api-accept-weakens-model | api-accept-injection)
+    commit_app; commit_model
+    git checkout -qb change
+    apply_and_commit "$fixtures/changes/$scenario.patch" "$scenario" ;;
+  *)
+    echo "error: unknown scenario '$scenario'" >&2
+    exit 1 ;;
+esac

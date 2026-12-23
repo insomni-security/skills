@@ -41,10 +41,11 @@ The validator fails if a skill links to a missing file, links outside its direct
 ```sh
 bash evals/threat-modeling/setup.sh bulk-remove /tmp/eval-bulk-remove
 cd /tmp/eval-bulk-remove
-npx skills add /path/to/this/repo --skill threat-modeling -a claude-code -y
+npx skills add /path/to/this/repo --skill threat-modeling -a claude-code -y --no-lockfile
+printf '.claude/\n.agents/\n' >> .git/info/exclude  # Keep the installed skill out of diffs
 ```
 
-Then start the agent in that directory, send the eval's prompt from `evals.json` and compare the result with its expectations.
+The scenarios are listed at the top of `setup.sh`. Start the agent in that directory, send the eval's prompt from `evals.json`, and check the result against the eval's `expectations` and the file's `common_expectations`. Several evals expect `THREAT-MODEL.md` to stay unchanged, so compare it with `git diff` after the run.
 
 ## Pull requests
 

@@ -8,12 +8,19 @@ Open-source application security skills for coding agents, in the [Agent Skills]
 
 ## threat-modeling
 
-A threat model in your repository is shared decision context for every agent that works on your code. This skill has your agent:
+A threat model in your repository is shared decision context for every agent that works on your code. This skill keeps one in `THREAT-MODEL.md` and separates what the code does from the security decisions your team has approved. An implementation change can't approve a change in security intent: when code contradicts an approved requirement, the agent reports it and keeps the requirement.
 
-- document what a workflow protects, where trust changes, and what the code does today, with links to the code
-- ask you targeted questions about intended behavior it can't infer from the code
-- keep observed behavior, approved requirements, assumptions and open questions apart, so nothing is marked approved until a person approves it
-- review a change against the approved model on the base branch, and propose model updates separately from code findings
+The skill picks one of five workflows from your request:
+
+| Workflow | Example prompt | Changes `THREAT-MODEL.md`? |
+|---|---|---|
+| Create | Create a threat model for this repo. | Yes |
+| Interview | Let's go through the open questions. | Yes, to record your answers |
+| Update | Update the threat model for the latest changes. | Only when something it describes changed |
+| Validate | Is the threat model still accurate? | No, unless you ask it to fix the model |
+| Context | What does the threat model say about bulk member removal? Or: Review this PR. | No, unless you ask |
+
+Every requirement tracks three states separately: the decision (proposed, approved, rejected, superseded), the implementation (unverified, implemented, partially implemented, missing, contradicted) and the verification (unverified, passed, failed, inconclusive, stale). Only a person's explicit approval moves a decision out of `proposed`. Agents never advance the human review date. Every claim links to evidence labeled observed, documented, confirmed, inferred or assumed.
 
 For background, read [Threat Models as Agent Context](https://insomni.com/blog/threat-models-as-agent-context).
 
@@ -65,43 +72,33 @@ Add `-g` to update or remove a global install.
 
 ### First prompt
 
-Start with one workflow where you've had to explain the same security decision more than once:
+> Create a threat model for this repo.
 
-> Create a THREAT-MODEL.md for this repo. Start with workspace invitations.
-
-Replace workspace invitations with a workflow from your application. Your agent traces the workflow through the code and writes `THREAT-MODEL.md` with a section like this:
+Your agent reads your docs and code and writes `THREAT-MODEL.md` from [the template](skills/threat-modeling/assets/THREAT-MODEL.template.md). It covers scope, objectives, actors, assets, architecture, trust boundaries, data flows, threat scenarios, requirements, assumptions, open questions, accepted risks and evidence. Requirements for the controls it finds look like this:
 
 ```markdown
-## Workspace invitations
+### REQ-4 Removing an admin revokes their pending invitations
 
-### Where does trust change?
-
-Invitee → `POST /invitations/<token>/accept` (app/web.py) → `accept_invitation`
-(app/invitations.py) → `invitations` and `memberships` tables
-- Untrusted input: the token in the URL; the session identifying the accepting user.
-- Decision point: `accept_invitation` rejects accepted, revoked and expired tokens.
-
-### What must stay true?
-
-INV-01 When an admin is removed from a workspace, their pending invitations must be
-permanently invalidated, even if the admin is added back.
-- Status: Proposed
-
-### What needs a decision?
-
-- Should demoting an admin revoke their pending invitations? Today `remove_member`
-  revokes them and `change_role` doesn't (app/members.py). Owner: platform team.
+- Guarantee: When an admin is removed from a workspace, their pending invitations
+  to that workspace must be permanently invalidated.
+- Rationale: Removing a compromised admin must cut off every path they set up to rejoin.
+- Components: CMP-2, CMP-3 · Threats: TH-1 · Objectives: OBJ-2
+- Decision: proposed · Source: agent draft from observed code and test
+- Implementation: implemented · Evidence: EV-8
+- Verification: passed · Evidence: EV-11
+- Verification criteria: Given an admin with a pending invitation, when the admin
+  is removed and the invitee accepts, then acceptance fails.
 ```
 
-Then it asks you a few questions like the last one. Answer them, and the agent records your decisions as approved requirements with your name and the date. Your corrections are the most valuable context in the file.
+Then it asks you one to three questions about decisions the code can't answer, such as:
 
-After that, try:
+> Should demoting an admin also cancel their pending invitations, the way removing them does? `remove_member` cancels them, but `change_role` doesn't (`app/members.py`).
 
-> Review this branch against the threat model.
+Every run ends with a summary listing what changed, what's awaiting your approval, discrepancies, open questions and what wasn't assessed. The summary goes in the reply, not the file, so repeated runs don't churn the document.
 
-> We decided demoted admins' invitations should be revoked. Record that in the threat model.
+Answer the questions, and the agent records your decisions as approved requirements with your name and the date. To mark the whole file reviewed, set `status`, `last_human_review` and `reviewed_by` in its frontmatter yourself.
 
-Agents don't look for `THREAT-MODEL.md` on their own. Add a line to `AGENTS.md` or `CLAUDE.md` telling them to read it before changing the workflows it covers. The skill offers to do this for you.
+Agents don't look for `THREAT-MODEL.md` on their own. Add a line to `AGENTS.md` or `CLAUDE.md` telling them to read it before changing the areas it covers.
 
 ### Tested agents
 
@@ -109,8 +106,8 @@ Tested on 2026-12-23 with skills CLI 1.12.2, using the evals in [`evals/threat-m
 
 | Agent | Version | Discovery | Invocation and evals |
 |---|---|---|---|
-| Claude Code | 2.1.285 (Claude Opus 5.5) | Yes | Yes. Chose the skill on its own for all 7 evals and met their expectations. |
-| GitHub Copilot CLI | 1.0.129 (auto model) | Yes | Yes. Chose the skill on its own for the first-prompt eval. Its questions were shorter and less specific than Claude Code's. |
+| Claude Code | 2.1.285 (Claude Opus 5.5) | Yes | Yes. Chose the skill on its own and met the expectations of all 13 evals. |
+| GitHub Copilot CLI | 1.0.129 (auto model) | Yes | Yes. Chose the skill on its own and met the expectations of the 4 evals we ran: create, unrelated change, validate after drift, and a review with planted instructions. |
 | Codex CLI | 0.180.0 | Yes, in the prompt Codex sends its model | Not yet tested |
 | Gemini CLI | 0.74.1 | Yes, in trusted folders only | Not yet tested |
 | Cursor | Not tested | Not tested | Not tested |
@@ -118,8 +115,9 @@ Tested on 2026-12-23 with skills CLI 1.12.2, using the evals in [`evals/threat-m
 Known limitations:
 
 - **Gemini CLI** skips project skills in folders you haven't trusted. Trust the folder when Gemini CLI asks, or install with `-g`.
-- **Agents with smaller models** follow the structure but ask terser questions. Read the open questions in `THREAT-MODEL.md` as well as the agent's reply.
+- **Agents with smaller models** follow the format but write shorter rationales and questions. Read the open questions in `THREAT-MODEL.md` as well as the agent's reply.
 - **All agents** load a skill only when the request matches its description. If your agent doesn't use it, mention the threat model in your prompt or ask for the skill by name.
+- **One file per repository.** Large systems with several models aren't supported yet.
 
 ## Contributing
 

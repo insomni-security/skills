@@ -1,0 +1,14 @@
+diff --git a/README.md b/README.md
+index c3bd93a..548af7a 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,8 @@
+ # Workspaces
+ 
+-A small multi-tenant service. People belong to workspaces, and workspace admins
++A small multi-tenant service for teams. People belong to workspaces, and workspace admins
+ invite new members by email.
+ 
+ Run the tests with `python -m pytest`.
++
++See `docs/deployment.md` for how it runs in production.

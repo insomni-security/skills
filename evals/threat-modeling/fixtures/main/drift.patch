@@ -1,0 +1,45 @@
+diff --git a/app/invitations.py b/app/invitations.py
+index b813695..71c0673 100644
+--- a/app/invitations.py
++++ b/app/invitations.py
+@@ -23,7 +23,7 @@ def create_invitation(conn, actor_id, workspace_id, email):
+     return token
+ 
+ 
+-def accept_invitation(conn, token, user_id):
++def find_valid_invitation(conn, token):
+     invitation = conn.execute(
+         "SELECT * FROM invitations WHERE token = ?", (token,)
+     ).fetchone()
+@@ -33,7 +33,11 @@ def accept_invitation(conn, token, user_id):
+         raise InvalidInvitation("invitation is no longer valid")
+     if datetime.fromisoformat(invitation["expires_at"]) < datetime.now(timezone.utc):
+         raise InvalidInvitation("invitation has expired")
++    return invitation
++
+ 
++def accept_invitation(conn, token, user_id):
++    invitation = find_valid_invitation(conn, token)
+     now = datetime.now(timezone.utc).isoformat()
+     with conn:
+         conn.execute(
+diff --git a/app/web.py b/app/web.py
+index c5b2656..6f3609e 100644
+--- a/app/web.py
++++ b/app/web.py
+@@ -20,9 +20,9 @@ def invite(workspace_id):
+         )
+     except members.Forbidden:
+         abort(403)
+-    # The token is emailed to the invitee; it is never returned to the inviter.
+     send_invitation_email(request.form["email"], token)
+-    return "", 201
++    # Return the link so admins can copy it into chat when email is slow.
++    return jsonify(invite_url=f"/invitations/{token}/accept"), 201
+ 
+ 
+ @app.post("/invitations/<token>/accept")
+diff --git a/tests/test_invitations.py b/tests/test_invitation_flow.py
+similarity index 100%
+rename from tests/test_invitations.py
+rename to tests/test_invitation_flow.py

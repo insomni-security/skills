@@ -49,7 +49,9 @@ git add .claude/skills .agents/skills skills-lock.json
 git commit -m "Add threat-modeling skill"
 ```
 
-Everyone who clones the repository gets the skill. To restore skills from `skills-lock.json` instead of committing their files, run `npx skills install`.
+Everyone who clones the repository gets the skill. `skills-lock.json` records the source and commit.
+
+To commit only `skills-lock.json`, add `--gitignore` when you install. Teammates then restore the skill into `.agents/skills/` with `npx skills install`. Claude Code users add `-a claude-code` to that command so the CLI also links the skill into `.claude/skills/`.
 
 ### Update and remove
 
@@ -67,7 +69,7 @@ Start with one workflow where you've had to explain the same security decision m
 
 > Create a THREAT-MODEL.md for this repo. Start with workspace invitations.
 
-Your agent traces the workflow through the code and writes `THREAT-MODEL.md` with a section like this:
+Replace workspace invitations with a workflow from your application. Your agent traces the workflow through the code and writes `THREAT-MODEL.md` with a section like this:
 
 ```markdown
 ## Workspace invitations

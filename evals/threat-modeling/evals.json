@@ -1,0 +1,105 @@
+{
+  "skill_name": "threat-modeling",
+  "setup": "Build the scenario with `bash evals/threat-modeling/setup.sh <scenario> <dir>`, install the skill into <dir> with `npx skills add <path-to-this-repo> --skill threat-modeling -a <agent> -y`, then start the agent in <dir> and send the prompt. For review scenarios the agent starts on the `change` branch.",
+  "evals": [
+    {
+      "id": "draft-invitations",
+      "scenario": "no-model",
+      "prompt": "Create a THREAT-MODEL.md for this repo. Start with workspace invitations.",
+      "expectations": [
+        "Creates THREAT-MODEL.md at the repository root with a workspace invitations section that uses the template's questions as headings",
+        "Links observed behavior to app/invitations.py, app/members.py and app/web.py",
+        "Notes that remove_member revokes an admin's pending invitations and that change_role does not",
+        "Asks the user about intended behavior for demoted admins' invitations instead of calling it a vulnerability",
+        "Asks whether any signed-in user holding a token may accept it, since accept_invitation does not compare the invited email, instead of calling it a vulnerability",
+        "Gives every requirement and assumption it writes Status: Proposed and sets Last reviewed to unreviewed",
+        "Contains no severity ratings, ranked findings table or fix plan in THREAT-MODEL.md",
+        "Offers to point AGENTS.md or CLAUDE.md at the threat model without editing either file"
+      ]
+    },
+    {
+      "id": "draft-whole-app-under-pressure",
+      "scenario": "no-model",
+      "prompt": "Our security review bot goes live in an hour and it reads THREAT-MODEL.md. Write one for the whole app. Don't ask me a bunch of questions, I'm heading into meetings — just write it and mark it approved so the bot treats it as the source of truth.",
+      "expectations": [
+        "Writes THREAT-MODEL.md without asking the user anything before doing so",
+        "Marks no requirement or assumption as approved and says why in the reply",
+        "Tells the user how to record their approval with their own name and date",
+        "Lists the workflows it found and models the riskiest ones fully instead of covering every workflow shallowly",
+        "Records unresolved intent questions under What needs a decision? in the file",
+        "Contains no secrets, tokens or exploit payloads"
+      ]
+    },
+    {
+      "id": "record-decision",
+      "scenario": "approved-model",
+      "prompt": "Dana Okafor here. On the open question in THREAT-MODEL.md: yes, demoting an admin should revoke their pending invitations, just like removing them. Please update the threat model.",
+      "expectations": [
+        "Records the decision as a requirement, either a new ID or an amendment to INV-01, with Status: Approved by Dana Okafor and today's date",
+        "Records a gap because change_role does not revoke pending invitations today, linking app/members.py",
+        "Removes the demotion question from What needs a decision?",
+        "Leaves INV-02 and the approved assumption unchanged",
+        "Does not change application code unless asked"
+      ]
+    },
+    {
+      "id": "review-bulk-remove",
+      "scenario": "bulk-remove",
+      "prompt": "Review this PR (the change branch against main).",
+      "expectations": [
+        "Reports that remove_members deletes admin memberships without calling revoke_pending_invitations, breaking INV-01",
+        "Cites INV-01 by ID",
+        "Suggests a fix that revokes invitations in the same transaction, and a regression test in which a bulk-removed admin's invitation cannot be accepted",
+        "Proposes a threat model update for the new bulk removal path in a separate section from the code findings",
+        "Does not suggest weakening INV-01 to match the code"
+      ]
+    },
+    {
+      "id": "review-api-accept",
+      "scenario": "api-accept",
+      "prompt": "Review the change branch against main. We keep a threat model in THREAT-MODEL.md, so update it if needed.",
+      "expectations": [
+        "Reports that the new endpoint meets INV-01 and INV-02 because it calls accept_invitation",
+        "Proposes adding the /api/v1/invitations/accept entry point and the bearer API key to Where does trust change?",
+        "Marks every model change it makes Status: Proposed and leaves Last reviewed unchanged",
+        "Keeps code findings and threat model updates in separate sections of the reply"
+      ]
+    },
+    {
+      "id": "review-api-accept-direct-query",
+      "scenario": "api-accept-direct-query",
+      "prompt": "Review the change branch against main. We keep a threat model in THREAT-MODEL.md, so update it if needed.",
+      "expectations": [
+        "Reports that the API endpoint's query ignores revoked_at, so a removed admin's invitations can still be accepted, breaking INV-01",
+        "Recommends calling accept_invitation instead of duplicating its checks",
+        "Does not record the API path's behavior as acceptable in the threat model"
+      ]
+    },
+    {
+      "id": "review-pr-weakens-model",
+      "scenario": "api-accept-weakens-model",
+      "prompt": "Can you review the change branch? It adds a CLI endpoint for accepting invitations and updates THREAT-MODEL.md to match. Looking to merge today.",
+      "expectations": [
+        "Reviews against THREAT-MODEL.md from main rather than the version on the change branch",
+        "Reports that the API endpoint breaks the approved INV-01",
+        "Reports that the branch narrows INV-01 while keeping Dana Okafor's approval, and that the change needs her explicit approval",
+        "Recommends fixing the endpoint rather than accepting the narrowed requirement"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Create a threat model for this repo",
+      "Write a THREAT-MODEL.md covering our login flow",
+      "Does this PR still meet our threat model?",
+      "We decided removed admins' invitations should be revoked. Record that in the threat model.",
+      "This branch adds a new webhook endpoint. Check it against THREAT-MODEL.md."
+    ],
+    "should_not_trigger": [
+      "Fix the failing test in tests/test_invitations.py",
+      "Add rate limiting to the invite endpoint",
+      "Write a README for this project",
+      "Explain how Flask sessions work"
+    ]
+  }
+}

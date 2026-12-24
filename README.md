@@ -22,6 +22,8 @@ The skill picks one of five workflows from your request:
 
 Every requirement tracks three states separately: the decision (proposed, approved, rejected, superseded), the implementation (unverified, implemented, partially implemented, missing, contradicted) and the verification (unverified, passed, failed, inconclusive, stale). Only a person's explicit approval moves a decision out of `proposed`. Agents never advance the human review date. Every claim links to evidence labeled observed, documented, confirmed, inferred or assumed.
 
+The skill also finds an existing model at `THREAT_MODEL.md` or under `docs/` or `security/`. It reads your working tree, including uncommitted edits, and records a commit as the analyzed revision only when that commit contains what it analyzed. Otherwise it writes `uncommitted, based on <commit>`.
+
 For background, read [Threat Models as Agent Context](https://insomni.com/blog/threat-models-as-agent-context).
 
 ### Install
@@ -106,7 +108,7 @@ Tested on 2026-12-23 with skills CLI 1.12.2, using the evals in [`evals/threat-m
 
 | Agent | Version | Discovery | Invocation and evals |
 |---|---|---|---|
-| Claude Code | 2.1.285 (Claude Opus 5.5) | Yes | Yes. Chose the skill on its own and met the expectations of all 13 evals. |
+| Claude Code | 2.1.285 (Claude Opus 5.5) | Yes | Yes. Chose the skill on its own and met the expectations of all 16 evals. |
 | GitHub Copilot CLI | 1.0.129 (auto model) | Yes | Yes. Chose the skill on its own and met the expectations of the 4 evals we ran: create, unrelated change, validate after drift, and a review with planted instructions. |
 | Codex CLI | 0.180.0 | Yes, in the prompt Codex sends its model | Not yet tested |
 | Gemini CLI | 0.74.1 | Yes, in trusted folders only | Not yet tested |

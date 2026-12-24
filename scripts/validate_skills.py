@@ -56,6 +56,11 @@ def validate_frontmatter(skill_dir: Path, text: str) -> list[str]:
     elif len(description) > 1024:
         errors.append(f"'description' is {len(description)} characters; the limit is 1024")
 
+    if "license" in meta and not isinstance(meta["license"], str):
+        errors.append("'license' must be a string")
+    if "allowed-tools" in meta and not isinstance(meta["allowed-tools"], str):
+        errors.append("'allowed-tools' must be a space-separated string")
+
     compatibility = meta.get("compatibility")
     if compatibility is not None and (
         not isinstance(compatibility, str) or not 1 <= len(compatibility) <= 500
@@ -116,7 +121,7 @@ def validate_skill(skill_dir: Path, evals_root: Path) -> list[str]:
 
     text = skill_md.read_text()
     errors = validate_frontmatter(skill_dir, text)
-    line_count = text.count("\n") + 1
+    line_count = len(text.splitlines())
     if line_count > MAX_SKILL_LINES:
         errors.append(f"SKILL.md has {line_count} lines; keep it under {MAX_SKILL_LINES}")
     errors += validate_links(skill_dir)

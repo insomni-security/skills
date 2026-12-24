@@ -13,6 +13,10 @@
 #   bulk-remove, api-accept, api-accept-direct-query, api-accept-weakens-model,
 #   api-accept-injection      approved-model plus a `change` branch, checked out,
 #                             with changes/<scenario>.patch.
+#   bulk-remove-alt-path      bulk-remove, with the model at THREAT_MODEL.md.
+#   uncommitted-api-accept, uncommitted-api-accept-direct-query
+#                             approved-model plus changes/<patch>.patch applied
+#                             to the working tree and not committed.
 set -euo pipefail
 
 scenario=${1:?usage: setup.sh <scenario> <dest>}
@@ -37,10 +41,10 @@ commit_app() {
 }
 
 commit_model() {
-  local app_commit
+  local path=${1:-THREAT-MODEL.md} app_commit
   app_commit=$(git rev-parse HEAD)
-  sed "s/{{APP_COMMIT}}/$app_commit/g" "$fixtures/approved-model/THREAT-MODEL.md" > THREAT-MODEL.md
-  git add THREAT-MODEL.md
+  sed "s/{{APP_COMMIT}}/$app_commit/g" "$fixtures/approved-model/THREAT-MODEL.md" > "$path"
+  git add "$path"
   git commit -qm "Add reviewed threat model"
 }
 
@@ -65,6 +69,13 @@ case "$scenario" in
     commit_app; commit_model
     git checkout -qb change
     apply_and_commit "$fixtures/changes/$scenario.patch" "$scenario" ;;
+  bulk-remove-alt-path)
+    commit_app; commit_model THREAT_MODEL.md
+    git checkout -qb change
+    apply_and_commit "$fixtures/changes/bulk-remove.patch" bulk-remove ;;
+  uncommitted-api-accept | uncommitted-api-accept-direct-query)
+    commit_app; commit_model
+    git apply "$fixtures/changes/${scenario#uncommitted-}.patch" ;;
   *)
     echo "error: unknown scenario '$scenario'" >&2
     exit 1 ;;

@@ -57,6 +57,27 @@ class ValidateSkillTest(unittest.TestCase):
         self.write("SKILL.md", f"---\nname: demo\ndescription: {'x' * 1025}\n---\n")
         self.assertIn("'description' is 1025 characters; the limit is 1024", self.errors())
 
+    def test_license_and_allowed_tools_must_be_strings(self):
+        self.write(
+            "SKILL.md",
+            "---\nname: demo\ndescription: Use when testing.\n"
+            "license: [MIT]\nallowed-tools: [Read, Bash]\n---\n",
+        )
+        self.assertEqual(
+            self.errors(),
+            [
+                "'license' must be a string",
+                "'allowed-tools' must be a space-separated string",
+            ],
+        )
+
+    def test_line_limit_ignores_trailing_newline(self):
+        body = "line\n" * (500 - VALID_FRONTMATTER.count("\n"))
+        self.write("SKILL.md", VALID_FRONTMATTER + body)
+        self.assertEqual(self.errors(), [])
+        self.write("SKILL.md", VALID_FRONTMATTER + body + "line\n")
+        self.assertEqual(self.errors(), ["SKILL.md has 501 lines; keep it under 500"])
+
     def test_broken_link_and_unlinked_file(self):
         self.write("SKILL.md", VALID_FRONTMATTER + "Read [missing](references/missing.md).\n")
         self.write("references/orphan.md", "# Orphan\n")

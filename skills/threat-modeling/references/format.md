@@ -13,7 +13,7 @@ The YAML frontmatter holds:
 | `scope` | Components, repositories and environments covered | Anyone. A change in scope is a policy change |
 | `owners` | Who approves decisions in this file | People |
 | `status` | `draft` until a person reviews the whole file, `reviewed` after, `changed-since-review` after any edit that follows a review | Agents set `draft` or `changed-since-review`. Only a person sets `reviewed` |
-| `analyzed_revision` | The commit the content reflects | Agents, when they change content after analyzing a newer commit |
+| `analyzed_revision` | The revision the content reflects. See [Revisions](#revisions) | Agents, when they change content after analyzing a newer revision |
 | `last_human_review`, `reviewed_by` | Date and name of the last person who reviewed the whole file | Only people. Agents never advance them |
 
 ## Required sections
@@ -77,6 +77,12 @@ Link every material claim to an `EV-` entry or to an open question. Label each s
 | `assumed` | A working premise. Link the assumption |
 
 Provenance says where a claim came from. It doesn't approve anything: a `confirmed` fact is still separate from an approved requirement.
+
+## Revisions
+
+A revision says exactly which content a claim reflects, so later runs can tell what changed since. Use the commit hash when everything you read for the claim is in that commit. When you read uncommitted changes, write `uncommitted, based on <commit>`, naming the commit those changes sit on. Never record a commit for content it doesn't contain.
+
+The same applies to `analyzed_revision`. When a later run finds `uncommitted, based on <commit>`, it diffs from that commit and re-checks every entry labeled uncommitted.
 
 ## Keep it safe to share
 

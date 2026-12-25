@@ -45,7 +45,7 @@ npx skills add /path/to/this/repo --skill threat-modeling -a claude-code -y --no
 printf '.claude/\n.agents/\n' >> .git/info/exclude  # Keep the installed skill out of diffs
 ```
 
-The scenarios are listed at the top of `setup.sh`. Start the agent in that directory, send the eval's prompt from `evals.json`, and check the result against the eval's `expectations` and the file's `common_expectations`. Several evals expect `THREAT-MODEL.md` to stay unchanged, so compare it with `git diff` after the run.
+The scenarios are listed at the top of `setup.sh`. Start the agent in that directory, send the eval's prompt from `evals.json`, and check the result against the eval's `expectations` and the file's `common_expectations`. Several evals expect `THREAT_MODEL.md` to stay unchanged, so compare it with `git diff` after the run.
 
 ## Pull requests
 

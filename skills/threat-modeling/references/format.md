@@ -1,6 +1,6 @@
-# THREAT-MODEL.md format
+# THREAT_MODEL.md format
 
-Start a new file from [the template](../assets/THREAT-MODEL.template.md). Keep one file, `THREAT-MODEL.md`, at the repository root unless the repository already keeps its model somewhere else.
+Start a new file from [the template](../assets/THREAT_MODEL.template.md). Keep one file, `THREAT_MODEL.md`, at the repository root unless the repository already keeps its model somewhere else.
 
 ## Metadata
 

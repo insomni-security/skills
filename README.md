@@ -4,15 +4,15 @@ Open-source application security skills for coding agents, in the [Agent Skills]
 
 | Skill | What it does |
 |---|---|
-| [`threat-modeling`](skills/threat-modeling/SKILL.md) | Creates and maintains a `THREAT-MODEL.md` in your repository, and reviews changes against it |
+| [`threat-modeling`](skills/threat-modeling/SKILL.md) | Creates and maintains a `THREAT_MODEL.md` in your repository, and reviews changes against it |
 
 ## threat-modeling
 
-A threat model in your repository is shared decision context for every agent that works on your code. This skill keeps one in `THREAT-MODEL.md` and separates what the code does from the security decisions your team has approved. An implementation change can't approve a change in security intent: when code contradicts an approved requirement, the agent reports it and keeps the requirement.
+A threat model in your repository is shared decision context for every agent that works on your code. This skill keeps one in `THREAT_MODEL.md` and separates what the code does from the security decisions your team has approved. An implementation change can't approve a change in security intent: when code contradicts an approved requirement, the agent reports it and keeps the requirement.
 
 The skill picks one of five workflows from your request:
 
-| Workflow | Example prompt | Changes `THREAT-MODEL.md`? |
+| Workflow | Example prompt | Changes `THREAT_MODEL.md`? |
 |---|---|---|
 | Create | Create a threat model for this repo. | Yes |
 | Interview | Let's go through the open questions. | Yes, to record your answers |
@@ -22,7 +22,7 @@ The skill picks one of five workflows from your request:
 
 Every requirement tracks three states separately: the decision (proposed, approved, rejected, superseded), the implementation (unverified, implemented, partially implemented, missing, contradicted) and the verification (unverified, passed, failed, inconclusive, stale). Only a person's explicit approval moves a decision out of `proposed`. Agents never advance the human review date. Every claim links to evidence labeled observed, documented, confirmed, inferred or assumed.
 
-The skill also finds an existing model at `THREAT_MODEL.md` or under `docs/` or `security/`. It reads your working tree, including uncommitted edits, and records a commit as the analyzed revision only when that commit contains what it analyzed. Otherwise it writes `uncommitted, based on <commit>`.
+The skill also finds an existing model at `THREAT-MODEL.md` or under `docs/` or `security/`. It reads your working tree, including uncommitted edits, and records a commit as the analyzed revision only when that commit contains what it analyzed. Otherwise it writes `uncommitted, based on <commit>`.
 
 For background, read [Threat Models as Agent Context](https://insomni.com/blog/threat-models-as-agent-context).
 
@@ -76,7 +76,7 @@ Add `-g` to update or remove a global install.
 
 > Create a threat model for this repo.
 
-Your agent reads your docs and code and writes `THREAT-MODEL.md` from [the template](skills/threat-modeling/assets/THREAT-MODEL.template.md). It covers scope, objectives, actors, assets, architecture, trust boundaries, data flows, threat scenarios, requirements, assumptions, open questions, accepted risks and evidence. Requirements for the controls it finds look like this:
+Your agent reads your docs and code and writes `THREAT_MODEL.md` from [the template](skills/threat-modeling/assets/THREAT_MODEL.template.md). It covers scope, objectives, actors, assets, architecture, trust boundaries, data flows, threat scenarios, requirements, assumptions, open questions, accepted risks and evidence. Requirements for the controls it finds look like this:
 
 ```markdown
 ### REQ-4 Removing an admin revokes their pending invitations
@@ -100,7 +100,7 @@ Every run ends with a summary listing what changed, what's awaiting your approva
 
 Answer the questions, and the agent records your decisions as approved requirements with your name and the date. To mark the whole file reviewed, set `status`, `last_human_review` and `reviewed_by` in its frontmatter yourself.
 
-Agents don't look for `THREAT-MODEL.md` on their own. Add a line to `AGENTS.md` or `CLAUDE.md` telling them to read it before changing the areas it covers.
+Agents don't look for `THREAT_MODEL.md` on their own. Add a line to `AGENTS.md` or `CLAUDE.md` telling them to read it before changing the areas it covers.
 
 ### Tested agents
 
@@ -117,7 +117,7 @@ Tested on 2026-12-23 with skills CLI 1.12.2, using the evals in [`evals/threat-m
 Known limitations:
 
 - **Gemini CLI** skips project skills in folders you haven't trusted. Trust the folder when Gemini CLI asks, or install with `-g`.
-- **Agents with smaller models** follow the format but write shorter rationales and questions. Read the open questions in `THREAT-MODEL.md` as well as the agent's reply.
+- **Agents with smaller models** follow the format but write shorter rationales and questions. Read the open questions in `THREAT_MODEL.md` as well as the agent's reply.
 - **All agents** load a skill only when the request matches its description. If your agent doesn't use it, mention the threat model in your prompt or ask for the skill by name.
 - **One file per repository.** Large systems with several models aren't supported yet.
 

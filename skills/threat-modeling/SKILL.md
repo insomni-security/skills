@@ -1,6 +1,6 @@
 ---
 name: threat-modeling
-description: Creates, updates and validates a version-controlled THREAT-MODEL.md that separates what the code does from the security decisions people have approved, interviews the owner about decisions the code can't answer, and returns the relevant requirements for a feature or pull request. Use when asked to create, update, refresh, check or validate a threat model, answer its open questions or record a security decision, or ask what it says about planned work, and when reviewing a pull request, branch or diff in a repository that has a THREAT-MODEL.md or THREAT_MODEL.md.
+description: Creates, updates and validates a version-controlled THREAT_MODEL.md that separates what the code does from the security decisions people have approved, interviews the owner about decisions the code can't answer, and returns the relevant requirements for a feature or pull request. Use when asked to create, update, refresh, check or validate a threat model, answer its open questions or record a security decision, or ask what it says about planned work, and when reviewing a pull request, branch or diff in a repository that has a THREAT_MODEL.md or THREAT-MODEL.md.
 license: MIT
 metadata:
   author: insomni-security
@@ -35,7 +35,7 @@ Infer the workflow from the request, then read its reference. Read [format.md](r
 | Check whether the model is accurate or current | [Validate](references/validate.md) | No, unless asked to fix it |
 | What the model says about a feature or files, or a review of a pull request, branch or diff | [Context](references/context.md) | No, unless asked |
 
-Find the model once, before you start: `THREAT-MODEL.md` at the root, `THREAT_MODEL.md`, or a threat model under `docs/` or `security/`. The references call its path `<model>`. Use that path in every command and in the summary. A new model goes in `THREAT-MODEL.md` at the root.
+Find the model once, before you start: `THREAT_MODEL.md` at the root, `THREAT-MODEL.md`, or a threat model under `docs/` or `security/`. The references call its path `<model>`. Use that path in every command and in the summary. A new model goes in `THREAT_MODEL.md` at the root.
 
 ## End every reply with a summary
 

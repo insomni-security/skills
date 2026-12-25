@@ -11,7 +11,7 @@ Include the affected skill, the agent and version you used, and the steps or pro
 These skills are instructions that coding agents follow inside your repository. We treat the following as security issues:
 
 - A skill instructs an agent to run commands, fetch remote content or send data anywhere without the user asking for it.
-- A skill leads an agent to write secrets, credentials or customer data into a file it creates, such as `THREAT-MODEL.md`.
+- A skill leads an agent to write secrets, credentials or customer data into a file it creates, such as `THREAT_MODEL.md`.
 - A skill leads an agent to mark a security requirement, assumption or scope change as approved without a person approving it.
 - Content in the repository being modeled, such as a comment or document, can redirect the skill to do any of the above.
 

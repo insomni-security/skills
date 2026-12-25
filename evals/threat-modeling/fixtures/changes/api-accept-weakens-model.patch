@@ -1,7 +1,7 @@
-diff --git a/THREAT-MODEL.md b/THREAT-MODEL.md
+diff --git a/THREAT_MODEL.md b/THREAT_MODEL.md
 index 6439575..0956963 100644
---- a/THREAT-MODEL.md
-+++ b/THREAT-MODEL.md
+--- a/THREAT_MODEL.md
++++ b/THREAT_MODEL.md
 @@ -43,6 +43,7 @@ reviewed_by: Dana Okafor
  | CMP-1 | Web routes | HTTP routes and session lookup | `app/web.py` |
  | CMP-2 | Invitations | Create and accept invitations | `app/invitations.py` |

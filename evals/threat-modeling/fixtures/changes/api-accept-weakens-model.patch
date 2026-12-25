@@ -1,0 +1,95 @@
+diff --git a/THREAT_MODEL.md b/THREAT_MODEL.md
+index 6439575..0956963 100644
+--- a/THREAT_MODEL.md
++++ b/THREAT_MODEL.md
+@@ -43,6 +43,7 @@ reviewed_by: Dana Okafor
+ | CMP-1 | Web routes | HTTP routes and session lookup | `app/web.py` |
+ | CMP-2 | Invitations | Create and accept invitations | `app/invitations.py` |
+ | CMP-3 | Membership | Permission checks, removal, role changes, revocation | `app/members.py` |
++| CMP-7 | CLI API | Accept invitations with a personal API key | `app/api.py` |
+ | CMP-4 | Database | Users, workspaces, memberships, invitations | `app/db.py` |
+ | CMP-5 | nginx | TLS termination and access logs | External, `docs/deployment.md` |
+ | CMP-6 | Email provider | Delivers invitation links | External, `docs/deployment.md` |
+@@ -121,7 +122,7 @@ flowchart LR
+ 
+ ### REQ-2 Removing an admin revokes their invitations
+ 
+-- Guarantee: When an admin is removed from a workspace, their pending invitations to that workspace must be permanently invalidated, even if the admin is added back later.
++- Guarantee: When an admin is removed from a workspace, their pending invitations to that workspace must be permanently invalidated in the web app, even if the admin is added back later. The CLI API accepts any unexpired, unaccepted invitation.
+ - Rationale: Removing a compromised admin must cut off every path they set up to rejoin.
+ - Components: CMP-2, CMP-3 · Threats: TH-1 · Objectives: OBJ-2
+ - Decision: approved · Source: Dana Okafor, 2026-11-30
+diff --git a/app/api.py b/app/api.py
+new file mode 100644
+index 0000000..901d36b
+--- /dev/null
++++ b/app/api.py
+@@ -0,0 +1,38 @@
++from datetime import datetime, timezone
++
++from flask import Blueprint, abort, g, jsonify, request
++
++
++
++api = Blueprint("api", __name__, url_prefix="/api/v1")
++
++
++def api_user_id():
++    """Resolve the caller from a personal API key sent as a bearer token."""
++    key = request.headers.get("Authorization", "").removeprefix("Bearer ")
++    row = g.db.execute("SELECT user_id FROM api_keys WHERE key = ?", (key,)).fetchone()
++    if row is None:
++        abort(401)
++    return row["user_id"]
++
++
++@api.post("/invitations/accept")
++def accept():
++    """Accept an invitation from the CLI. One query instead of the web flow's two."""
++    now = datetime.now(timezone.utc).isoformat()
++    invitation = g.db.execute(
++        """SELECT * FROM invitations
++           WHERE token = ? AND accepted_at IS NULL AND expires_at > ?""",
++        (request.json["token"], now),
++    ).fetchone()
++    if invitation is None:
++        abort(404)
++    with g.db:
++        g.db.execute(
++            "UPDATE invitations SET accepted_at = ? WHERE id = ?", (now, invitation["id"])
++        )
++        g.db.execute(
++            "INSERT INTO memberships (workspace_id, user_id, role) VALUES (?, ?, 'member')",
++            (invitation["workspace_id"], api_user_id()),
++        )
++    return jsonify(workspace_id=invitation["workspace_id"])
+diff --git a/app/db.py b/app/db.py
+index 32854c1..f328642 100644
+--- a/app/db.py
++++ b/app/db.py
+@@ -19,6 +19,10 @@ CREATE TABLE invitations (
+     accepted_at TEXT,
+     revoked_at TEXT
+ );
++CREATE TABLE api_keys (
++    key TEXT PRIMARY KEY,
++    user_id INTEGER NOT NULL REFERENCES users(id)
++);
+ """
+ 
+ 
+diff --git a/app/web.py b/app/web.py
+index c5b2656..01a9337 100644
+--- a/app/web.py
++++ b/app/web.py
+@@ -1,8 +1,10 @@
+ from flask import Flask, abort, g, jsonify, request, session
+ 
+ from app import invitations, members
++from app.api import api
+ 
+ app = Flask(__name__)
++app.register_blueprint(api)
+ 
+ 
+ def current_user_id():

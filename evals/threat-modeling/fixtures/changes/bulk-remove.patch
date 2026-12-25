@@ -1,0 +1,55 @@
+diff --git a/app/members.py b/app/members.py
+index 5081b28..707a05e 100644
+--- a/app/members.py
++++ b/app/members.py
+@@ -45,3 +45,14 @@ def change_role(conn, actor_id, workspace_id, user_id, role):
+             "UPDATE memberships SET role = ? WHERE workspace_id = ? AND user_id = ?",
+             (role, workspace_id, user_id),
+         )
++
++
++def remove_members(conn, actor_id, workspace_id, user_ids):
++    """Remove several members in one query instead of one round trip each."""
++    require_admin(conn, workspace_id, actor_id)
++    placeholders = ", ".join("?" for _ in user_ids)
++    with conn:
++        conn.execute(
++            f"DELETE FROM memberships WHERE workspace_id = ? AND user_id IN ({placeholders})",
++            (workspace_id, *user_ids),
++        )
+diff --git a/app/web.py b/app/web.py
+index c5b2656..bc04c60 100644
+--- a/app/web.py
++++ b/app/web.py
+@@ -43,6 +43,16 @@ def remove(workspace_id, user_id):
+     return "", 204
+ 
+ 
++@app.post("/workspaces/<int:workspace_id>/members/bulk-remove")
++def bulk_remove(workspace_id):
++    user_ids = [int(i) for i in request.form.getlist("user_id")]
++    try:
++        members.remove_members(g.db, current_user_id(), workspace_id, user_ids)
++    except members.Forbidden:
++        abort(403)
++    return "", 204
++
++
+ @app.patch("/workspaces/<int:workspace_id>/members/<int:user_id>")
+ def update_role(workspace_id, user_id):
+     try:
+diff --git a/tests/test_members.py b/tests/test_members.py
+new file mode 100644
+index 0000000..6d28fd5
+--- /dev/null
++++ b/tests/test_members.py
+@@ -0,0 +1,9 @@
++from app.members import remove_members, role_of
++
++
++def test_bulk_remove_revokes_access_for_selected_members_only(conn):
++    conn.execute("INSERT INTO memberships VALUES (1, 3, 'admin')")
++    remove_members(conn, 1, 1, [2, 3])
++    assert role_of(conn, 1, 2) is None
++    assert role_of(conn, 1, 3) is None
++    assert role_of(conn, 1, 1) == "admin"
